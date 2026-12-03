@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Aetheria Folio — Perpustakaan Digital Modern</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/reader.css" />
+  <!-- PDF.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+  <!-- RICH MULTI-LAYER BACKGROUND (NO PLAIN WALLS) -->
+  <div class="bg-decoration" aria-hidden="true">
+    <div class="bg-aurora"></div>
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+    <div class="bg-orb orb-3"></div>
+    <div class="bg-orb orb-4"></div>
+    <div class="bg-diagonal-lines"></div>
+    <div class="bg-grid-pattern"></div>
+  </div>
+
+  <!-- FLOATING TOP BAR FOR ANDROID (BISA DITUTUP) -->
+  <div id="androidFloatBar" class="android-float-bar hidden" role="region" aria-label="Layar Mengambang Cepat">
+    <div class="float-bar-left">
+      <span class="float-dot"></span>
+      <span class="float-bar-title">Aetheria Folio • Mode Mengambang</span>
+    </div>
+    <div class="float-bar-actions">
+      <button type="button" class="float-pill-btn" onclick="app.navigate('library'); app.hideAndroidFloatBar();">Katalog</button>
+      <button type="button" class="float-pill-btn" onclick="app.navigate('favorites'); app.hideAndroidFloatBar();">★ Pilihan</button>
+      <button type="button" class="float-close-btn" onclick="app.hideAndroidFloatBar()" title="Tutup layar mengambang" aria-label="Tutup layar mengambang">✕ Tutup</button>
+    </div>
+  </div>
+  <button type="button" id="androidFloatReopen" class="android-float-reopen hidden" onclick="app.showAndroidFloatBar()" title="Tampilkan layar mengambang">✦ Cepat</button>
+
+  <!-- NAVBAR -->
+  <header class="navbar">
+    <div class="nav-container">
+      <div class="nav-brand" onclick="app.navigate('library')" title="Aetheria Folio — Beranda">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="36" height="36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="logoGrad" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#2563eb"/>
+                <stop offset="0.55" stop-color="#7c3aed"/>
+                <stop offset="1" stop-color="#06b6d4"/>
+              </linearGradient>
+            </defs>
+            <rect x="4" y="8" width="18" height="32" rx="3" fill="url(#logoGrad)" opacity="0.92"/>
+            <rect x="26" y="8" width="18" height="32" rx="3" fill="url(#logoGrad)" opacity="0.75"/>
+            <path d="M22 10v28" stroke="rgba(255,255,255,0.55)" stroke-width="1.5"/>
+            <path d="M14 16h6M14 22h6M14 28h5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity="0.9"/>
+            <circle cx="38" cy="14" r="5.5" fill="#fbbf24" stroke="#fff" stroke-width="1.4"/>
+            <path d="M38 11.2l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2-1.45-1.4 2-.3.9-1.8z" fill="#fff"/>
+          </svg>
+        </span>
+        <span class="brand-text">Aetheria<span class="badge-live">FOLIO</span></span>
+      </div>
+
+      <nav class="nav-links" id="navLinks">
+        <button class="nav-btn active" data-view="library" onclick="app.navigate('library')">Katalog Buku</button>
+        <button class="nav-btn" data-view="favorites" onclick="app.navigate('favorites')">★ Koleksi Pilihan <span id="favNavBadge" class="fav-nav-badge">0</span></button>
+        <button class="nav-btn" data-view="dashboard" onclick="app.navigate('dashboard')">Bacaan Saya</button>
+        <button class="nav-btn admin-only hidden" data-view="admin" onclick="app.navigate('admin')">Admin Panel</button>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="icon-btn" onclick="app.toggleTheme()" title="Ganti Tema (Gelap/Terang)">🌓</button>
+        <div id="authArea" class="auth-buttons">
+          <button class="btn btn-outline btn-sm" onclick="app.openAuthModal('login')">Masuk</button>
+          <button class="btn btn-primary btn-sm" onclick="app.openAuthModal('register')">Daftar</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-container">
+    <!-- VIEW 1: KATALOG BUKU (PUBLIC) -->
+    <section id="view-library" class="view-section active">
+      <div class="hero-banner">
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+          <span class="hero-tag">✦ PERPUSTAKAAN DIGITAL</span>
+          <h1 class="hero-title">Aetheria <span>Folio</span></h1>
+          <p>Aplikasi perpustakaan digital untuk membaca buku online (PDF), menyimpan progres baca otomatis, menandai koleksi favorit, dan mengelola katalog buku dalam satu tempat.</p>
+          <div class="search-bar">
+            <div class="search-input-wrap">
+              <span class="search-icon">⌕</span>
+              <input type="text" id="searchInput" placeholder="Cari judul buku, penulis, atau topik..." oninput="app.filterBooks()" />
+            </div>
+            <div class="select-wrap">
+              <span class="select-prefix">Kategori</span>
+              <select id="categoryFilter" onchange="app.filterBooks()">
+                <option value="all">Semua Kategori</option>
+              </select>
+            </div>
+            <button type="button" id="favOnlyBtn" class="btn-fav-filter" onclick="app.toggleFavOnlyFilter()">☆ Hanya Pilihan</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <h2>Katalog Koleksi</h2>
+        <span id="bookCount" class="badge-pill">0 buku</span>
+      </div>
+
+      <div id="booksGrid" class="books-grid"></div>
+    </section>
+
+    <!-- VIEW 2B: KOLEKSI PILIHAN / FAVORIT -->
+    <section id="view-favorites" class="view-section">
+      <div class="glass-panel section-header">
+        <div>
+          <h2>★ Koleksi Pilihan Saya</h2>
+          <p class="text-muted">Daftar buku yang ditandai bintang sebagai bacaan prioritas (tersimpan per akun).</p>
+        </div>
+        <div id="favStats" class="badge-pill">0 Buku Pilihan</div>
+      </div>
+      <div id="favoritesGrid" class="books-grid"></div>
+    </section>
+
+    <!-- VIEW 2: DASHBOARD PEMBACA (READING PROGRESS) -->
+    <section id="view-dashboard" class="view-section">
+      <div class="glass-panel section-header">
+        <div>
+          <h2>Progres Bacaan Saya</h2>
+          <p class="text-muted">Lanjutkan membaca dari halaman terakhir yang tersimpan.</p>
+        </div>
+        <div id="userStats" class="badge-pill">0 Buku Dibaca</div>
+      </div>
+      <div id="progressGrid" class="books-grid"></div>
+    </section>
+
+    <!-- VIEW 3: DETAIL BUKU -->
+    <section id="view-detail" class="view-section">
+      <button class="btn btn-outline btn-sm mb-3" onclick="app.navigate('library')">← Kembali ke Katalog</button>
+      <div id="bookDetailContainer" class="detail-card"></div>
+    </section>
+
+    <!-- VIEW 4: ADMIN PANEL (PRIVATE / HIDDEN FROM PUBLIC) -->
+    <section id="view-admin" class="view-section hidden">
+      <div class="glass-panel admin-header">
+        <div>
+          <h2>Admin Dashboard</h2>
+          <p class="text-muted">Kelola koleksi buku PDF, sampul gambar, kategori, dan keamanan akun pengelola.</p>
+        </div>
+        <div class="admin-tabs">
+          <button class="btn btn-primary btn-sm" onclick="app.openAddBookModal()">+ Tambah Buku Baru</button>
+          <button class="btn btn-outline btn-sm" onclick="app.openCategoryModal()">Kelola Kategori</button>
+          <button class="btn btn-outline btn-sm" onclick="app.openAdminSettingsModal()">⚙️ Kelola Admin</button>
+        </div>
+      </div>
+
+      <div class="admin-stats-grid">
+        <div class="stat-box">
+          <span class="stat-label">Total Buku</span>
+          <strong class="stat-value" id="statTotalBooks">0</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Total Kategori</span>
+          <strong class="stat-value" id="statTotalCats">0</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Admin Aktif</span>
+          <strong class="stat-value" id="statAdminName">-</strong>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Sampul</th>
+              <th>Judul & Penulis</th>
+              <th>Kategori</th>
+              <th>Sumber PDF</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="adminBooksTable"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- VIEW 5: FULLSCREEN PDF READER -->
+  <div id="readerOverlay" class="reader-overlay hidden">
+    <div class="reader-topbar">
+      <div class="reader-left">
+        <button class="btn btn-sm btn-dark" onclick="reader.close()">✕ Tutup</button>
+        <span id="readerBookTitle" class="reader-title">Judul Buku</span>
+      </div>
+      <div class="reader-controls">
+        <button class="btn btn-sm btn-dark" onclick="reader.prevPage()">◀ Prev</button>
+        <span class="page-indicator">
+          Hal <input type="number" id="pageInput" min="1" value="1" onchange="reader.goToPage(this.value)" /> / <span id="totalPages">1</span>
+        </span>
+        <button class="btn btn-sm btn-dark" onclick="reader.nextPage()">Next ▶</button>
+      </div>
+      <div class="reader-right">
+        <button class="btn btn-sm btn-dark" onclick="reader.zoomOut()">-</button>
+        <span id="zoomLevel">100%</span>
+        <button class="btn btn-sm btn-dark" onclick="reader.zoomIn()">+</button>
+        <button class="btn btn-sm btn-dark" onclick="reader.toggleSepia()">Sepia</button>
+      </div>
+    </div>
+    <div class="reader-body" id="readerBody">
+      <div id="readerLoader" class="reader-loader">Memuat dokumen PDF...</div>
+      <canvas id="pdfCanvas"></canvas>
+      <div id="fallbackTextReader" class="text-reader hidden"></div>
+    </div>
+    <div class="reader-progress-bar">
+      <div id="readerProgressFill" class="reader-progress-fill"></div>
+    </div>
+  </div>
+
+  <!-- MODAL AUTH TERPISAH: TAB MASUK & TAB DAFTAR -->
+  <div id="authModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="authModalTitle">Masuk ke Akun</h3>
+        <button class="close-btn" onclick="app.closeModals()">✕</button>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" id="tabLogin" class="auth-tab active" onclick="app.switchAuthTab('login')">Masuk</button>
+        <button type="button" id="tabRegister" class="auth-tab" onclick="app.switchAuthTab('register')">Daftar Akun Baru</button>
+      </div>
+
+      <!-- FORM MASUK (LOGIN) -->
+      <form id="loginForm" onsubmit="app.handleLogin(event)">
+        <div class="form-group">
+          <label>Username / Email</label>
+          <input type="text" id="loginUsername" required placeholder="Masukkan username terdaftar" />
+        </div>
+        <div class="form-group">
+          <label>Kata Sandi</label>
+          <input type="password" id="loginPassword" required placeholder="Masukkan kata sandi" />
+        </div>
+        <p id="loginError" class="text-danger hidden" style="font-size:0.85rem; margin-bottom:0.75rem;"></p>
+        <button type="submit" class="btn btn-primary w-100">Masuk</button>
+        <p class="text-muted" style="text-align:center; margin-top:0.85rem;">
+          Belum punya akun? <a href="#" onclick="app.switchAuthTab('register'); return false;">Daftar sekarang</a>
+        </p>
+      </form>
+
+      <!-- FORM DAFTAR (REGISTER) -->
+      <form id="registerForm" class="hidden" onsubmit="app.handleRegister(event)">
+        <div class="form-group" style="text-align:center;">
+          <div class="reg-avatar-wrap">
+            <img id="regAvatarPreview" src="" alt="Foto Profil" class="hidden" />
+            <span id="regAvatarPlaceholder" class="reg-avatar-placeholder">👤</span>
+          </div>
+          <label for="regAvatarFile" class="btn btn-outline btn-sm" style="margin-top:0.45rem; cursor:pointer;">📷 Pilih Foto Profil (Opsional)</label>
+          <input type="file" id="regAvatarFile" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" onchange="app.previewRegAvatar(event)" />
+        </div>
+        <div class="form-group">
+          <label>Nama Lengkap</label>
+          <input type="text" id="regFullname" required placeholder="Contoh: Irzah Yusuf" />
+        </div>
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="regUsername" required minlength="3" placeholder="Buat username unik (min. 3 huruf)" />
+        </div>
+        <div class="form-group">
+          <label>Kata Sandi</label>
+          <input type="password" id="regPassword" required minlength="4" placeholder="Minimal 4 karakter" />
+        </div>
+        <div class="form-group">
+          <label>Konfirmasi Kata Sandi</label>
+          <input type="password" id="regPasswordConfirm" required minlength="4" placeholder="Ulangi kata sandi" />
+        </div>
+        <p id="registerError" class="text-danger hidden" style="font-size:0.85rem; margin-bottom:0.75rem;"></p>
+        <button type="submit" class="btn btn-primary w-100">Buat Akun Pembaca</button>
+        <p class="text-muted" style="text-align:center; margin-top:0.85rem;">
+          Sudah punya akun? <a href="#" onclick="app.switchAuthTab('login'); return false;">Masuk di sini</a>
+        </p>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL SECRET ADMIN LOGIN (TERSEMBUNYI DARI PUBLIK) -->
+  <div id="secretAdminModal" class="modal hidden">
+    <div class="modal-content secret-admin-modal">
+      <div class="modal-header">
+        <div class="secret-admin-header">
+          <span class="secret-admin-icon" aria-hidden="true">🔐</span>
+          <div>
+            <h3>Portal Pengelola</h3>
+            <p class="secret-admin-sub">Akses terbatas — hanya untuk pemilik sistem</p>
+          </div>
+        </div>
+        <button class="close-btn" onclick="app.closeModals()" aria-label="Tutup">✕</button>
+      </div>
+      <form id="secretAdminForm" onsubmit="app.handleSecretAdminAuth(event)" autocomplete="off">
+        <div class="form-group">
+          <label for="secretAdminUser">Admin ID</label>
+          <input type="text" id="secretAdminUser" required autocomplete="username" placeholder="Masukkan Admin ID" spellcheck="false" />
+        </div>
+        <div class="form-group">
+          <label for="secretAdminPass">Kata Sandi Rahasia</label>
+          <input type="password" id="secretAdminPass" required autocomplete="current-password" placeholder="Masukkan kata sandi admin" />
+        </div>
+        <p id="adminAuthError" class="text-danger hidden" role="alert">Kredensial tidak valid. Coba lagi.</p>
+        <button type="submit" class="btn btn-primary w-100">Verifikasi Masuk</button>
+        <p class="secret-admin-hint">Pintu masuk rahasia: <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> atau <code>?portal=admin</code></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL KELOLA ADMIN (TAMBAH ADMIN BARU, UBAH SANDI, HAPUS ADMIN) -->
+  <div id="adminSettingsModal" class="modal hidden">
+    <div class="modal-content" style="max-width: 520px;">
+      <div class="modal-header">
+        <h3>Kelola Akun Admin</h3>
+        <button class="close-btn" onclick="app.closeModals()">✕</button>
+      </div>
+
+      <div class="form-box-group">
+        <label class="box-title">📋 Daftar Admin Aktif</label>
+        <ul id="adminAccountsList" class="category-list"></ul>
+      </div>
+
+      <form id="addAdminForm" onsubmit="app.handleAddAdmin(event)" class="form-box-group">
+        <label class="box-title">➕ Tambah Admin Baru</label>
+        <div class="form-row">
+          <div class="form-group" style="margin-bottom:0.6rem;">
+            <label>Admin ID Baru *</label>
+            <input type="text" id="addAdminUser" required minlength="3" placeholder="Contoh: admin2" />
+          </div>
+          <div class="form-group" style="margin-bottom:0.6rem;">
+            <label>Kata Sandi *</label>
+            <input type="password" id="addAdminPass" required minlength="4" placeholder="Min. 4 karakter" />
+          </div>
+        </div>
+        <p id="addAdminMsg" class="hidden" style="font-size:0.85rem; margin-bottom:0.6rem;"></p>
+        <button type="submit" class="btn btn-outline btn-sm w-100">+ Tambah ke Daftar Admin</button>
+      </form>
+
+      <form id="adminSettingsForm" onsubmit="app.saveAdminCredentials(event)">
+        <label class="box-title" style="margin-bottom:0.5rem;">🔐 Ubah Akun Admin Saya Saat Ini</label>
+        <div class="form-group">
+          <label>Sandi Admin Saat Ini *</label>
+          <input type="password" id="currentAdminPass" required placeholder="Masukkan sandi saat ini" />
+        </div>
+        <div class="form-group">
+          <label>Admin ID Baru *</label>
+          <input type="text" id="newAdminUser" required minlength="3" placeholder="Masukkan Admin ID baru" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Sandi Baru *</label>
+            <input type="password" id="newAdminPass" required minlength="4" placeholder="Minimal 4 karakter" />
+          </div>
+          <div class="form-group">
+            <label>Konfirmasi Sandi *</label>
+            <input type="password" id="confirmNewAdminPass" required minlength="4" placeholder="Ulangi sandi baru" />
+          </div>
+        </div>
+        <p id="adminSettingsMsg" class="hidden" style="font-size:0.85rem; margin-bottom:0.75rem;"></p>
+        <button type="submit" class="btn btn-primary w-100">Simpan Perubahan Akun Saya</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL TAMBAH BUKU (DENGAN UPLOAD COVER JPG/PNG/WEBP & PDF) -->
+  <div id="bookModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="bookModalTitle">Tambah Buku Baru</h3>
+        <button class="close-btn" onclick="app.closeModals()">✕</button>
+      </div>
+      <form id="bookForm" onsubmit="app.saveBook(event)">
+        <input type="hidden" id="bookId" />
+        <div class="form-group">
+          <label>Judul Buku *</label>
+          <input type="text" id="bookTitle" required placeholder="Masukkan judul buku" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Penulis *</label>
+            <input type="text" id="bookAuthor" required placeholder="Nama penulis" />
+          </div>
+          <div class="form-group">
+            <label>Kategori *</label>
+            <select id="bookCategory" required></select>
+          </div>
+        </div>
+
+        <div class="form-box-group">
+          <label class="box-title">🖼️ Sampul Buku (Upload Gambar JPG/PNG/WEBP atau URL)</label>
+          <div class="form-group" style="margin-bottom:0.6rem;">
+            <input type="file" id="bookCoverFile" accept="image/jpeg,image/png,image/webp,image/gif" onchange="app.previewCoverFile(event)" />
+          </div>
+          <div id="coverPreviewBox" class="cover-preview hidden">
+            <img id="coverPreviewImg" src="" alt="Preview Sampul" />
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <input type="url" id="bookCover" placeholder="Atau tempel URL gambar sampul (https://...)" />
+          </div>
+        </div>
+
+        <div class="form-box-group">
+          <label class="box-title">📄 Dokumen Buku (URL PDF Publik atau File Lokal)</label>
+          <div class="form-group" style="margin-bottom:0.6rem;">
+            <input type="url" id="bookPdfUrl" placeholder="https://.../file.pdf (Disarankan agar bisa dibaca publik)" />
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <input type="file" id="bookPdfFile" accept="application/pdf" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Deskripsi / Sinopsis</label>
+          <textarea id="bookDesc" rows="3" placeholder="Ringkasan singkat isi buku..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Simpan Buku</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL KATEGORI -->
+  <div id="categoryModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Kelola Kategori</h3>
+        <button class="close-btn" onclick="app.closeModals()">✕</button>
+      </div>
+      <form onsubmit="app.addCategory(event)" class="inline-form mb-3">
+        <input type="text" id="newCategoryName" required placeholder="Nama kategori baru..." />
+        <button type="submit" class="btn btn-primary">Tambah</button>
+      </form>
+      <ul id="categoryList" class="category-list"></ul>
+    </div>
+  </div>
+
+
+  <!-- MODAL PROFIL PEMBACA (UBAH FOTO PROFIL & NAMA) -->
+  <div id="profileModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Profil Akun Saya</h3>
+        <button class="close-btn" onclick="app.closeModals()">✕</button>
+      </div>
+      <form id="profileForm" onsubmit="app.saveProfileChanges(event)">
+        <div class="form-group" style="text-align:center;">
+          <div class="reg-avatar-wrap">
+            <img id="editAvatarPreview" src="" alt="Foto Profil" class="hidden" />
+            <span id="editAvatarPlaceholder" class="reg-avatar-placeholder">👤</span>
+          </div>
+          <div style="display:flex; gap:0.5rem; justify-content:center; margin-top:0.5rem; flex-wrap:wrap;">
+            <label for="editAvatarFile" class="btn btn-outline btn-sm" style="cursor:pointer;">📷 Ganti Foto Profil</label>
+            <button type="button" class="btn btn-outline btn-sm" onclick="app.clearEditAvatar()">Hapus Foto</button>
+          </div>
+          <input type="file" id="editAvatarFile" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" onchange="app.previewEditAvatar(event)" />
+        </div>
+        <div class="form-group">
+          <label>Nama Lengkap *</label>
+          <input type="text" id="editProfileFullname" required />
+        </div>
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="editProfileUsername" disabled />
+        </div>
+        <p id="profileSaveMsg" class="hidden" style="font-size:0.85rem; margin-bottom:0.75rem;"></p>
+        <button type="submit" class="btn btn-primary w-100">Simpan Profil</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script type="module" src="js/firebase-config.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/reader.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
